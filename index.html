@@ -1,0 +1,5246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baseball Elimination Report</title>
+<style>
+
+        :root {
+          color-scheme: light;
+          --bg: #f6f7f9;
+          --panel: #ffffff;
+          --text: #1f2933;
+          --muted: #64748b;
+          --line: #d8dee8;
+          --ok-bg: #e7f6ee;
+          --ok-text: #166534;
+          --bad-bg: #fdecec;
+          --bad-text: #991b1b;
+          --bar-ok: #2f855a;
+          --bar-bad: #c2410c;
+        }
+        * { box-sizing: border-box; }
+        body {
+          margin: 0;
+          background: var(--bg);
+          color: var(--text);
+          font-family: Arial, "Microsoft YaHei", sans-serif;
+          line-height: 1.5;
+        }
+        html { scroll-behavior: smooth; }
+        header, main { max-width: 1180px; margin: 0 auto; padding: 24px; }
+        header { padding-bottom: 8px; }
+        h1 { margin: 0 0 8px; font-size: 30px; }
+        h2 { margin: 0 0 14px; font-size: 21px; }
+        p { margin: 0; color: var(--muted); }
+        a { color: #075985; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .download { margin-top: 8px; }
+        .download a { font-weight: 700; }
+        section {
+          background: var(--panel);
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          padding: 18px;
+          margin: 18px 0;
+        }
+        .stats {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+          gap: 12px;
+          margin-top: 16px;
+        }
+        .stat {
+          border: 1px solid var(--line);
+          border-radius: 8px;
+          padding: 14px;
+          background: #fbfcfe;
+        }
+        .stat strong { display: block; font-size: 26px; }
+        .stat span { color: var(--muted); font-size: 13px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+        th { color: #334155; background: #f8fafc; font-weight: 700; }
+        tr:last-child td { border-bottom: 0; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .tag {
+          display: inline-block;
+          min-width: 112px;
+          border-radius: 999px;
+          padding: 3px 10px;
+          text-align: center;
+          font-size: 12px;
+          font-weight: 700;
+        }
+        .tag.ok { background: var(--ok-bg); color: var(--ok-text); }
+        .tag.bad { background: var(--bad-bg); color: var(--bad-text); }
+        .bar-row {
+          display: grid;
+          grid-template-columns: 170px 1fr 70px;
+          align-items: center;
+          gap: 10px;
+          margin: 9px 0;
+        }
+        .bar-track {
+          height: 24px;
+          display: flex;
+          overflow: hidden;
+          border: 1px solid var(--line);
+          border-radius: 6px;
+          background: #eef2f7;
+        }
+        .bar-bad { background: var(--bar-bad); }
+        .bar-ok { background: var(--bar-ok); }
+        .runtime-group {
+          display: grid;
+          grid-template-columns: 170px 1fr;
+          gap: 12px;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .runtime-group:last-child { border-bottom: 0; }
+        .runtime-lines { display: grid; gap: 5px; }
+        .runtime-line {
+          display: grid;
+          grid-template-columns: 110px 1fr 90px;
+          align-items: center;
+          gap: 8px;
+          font-size: 12px;
+        }
+        .runtime-track { height: 9px; background: #eef2f7; border-radius: 4px; }
+        .runtime-fill { height: 100%; border-radius: 4px; min-width: 2px; }
+        .runtime-fill.ek { background: #2563eb; }
+        .runtime-fill.dinic { background: #15803d; }
+        .runtime-fill.ff { background: #c2410c; }
+        .dataset-head {
+          display: flex;
+          justify-content: space-between;
+          gap: 16px;
+          align-items: baseline;
+          margin-bottom: 12px;
+        }
+        .dataset-section { scroll-margin-top: 16px; }
+        .dataset-link { font-weight: 700; }
+        .back-link { white-space: nowrap; font-size: 13px; }
+        .detail-summary { margin: -4px 0 14px; color: var(--muted); }
+        .path { color: var(--muted); font-size: 13px; word-break: break-all; }
+        @media (max-width: 760px) {
+          header, main { padding: 16px; }
+          .dataset-head { display: block; }
+          table { font-size: 13px; }
+          th, td { padding: 7px 6px; }
+          .bar-row { grid-template-columns: 1fr; gap: 4px; }
+          .runtime-group { grid-template-columns: 1fr; }
+          .runtime-line { grid-template-columns: 90px 1fr 75px; }
+        }
+        
+</style>
+</head>
+<body>
+<header id="top">
+<h1>Baseball Elimination Report</h1>
+<p>Generated from 23 Princeton-format dataset file(s).</p>
+<p class="download"><a href="baseball_results.csv" download>Download benchmark data (CSV)</a></p>
+<div class="stats">
+<div class="stat"><strong>23</strong><span>Datasets</span></div>
+<div class="stat"><strong>487</strong><span>Total teams</span></div>
+<div class="stat"><strong>114</strong><span>Eliminated teams</span></div>
+<div class="stat"><strong>373</strong><span>Not eliminated</span></div>
+<div class="stat"><strong>24240.841</strong><span>Edmonds-Karp total / ms</span></div>
+<div class="stat"><strong>1150.555</strong><span>Dinic total / ms</span></div>
+<div class="stat"><strong>11575.306</strong><span>Ford-Fulkerson total / ms</span></div>
+</div>
+</header>
+<main>
+<section>
+<h2>Benchmark Summary</h2>
+<table>
+<thead><tr>
+<th>Dataset</th><th class="num">Teams</th><th class="num">Eliminated</th>
+<th class="num">Edmonds-Karp / ms</th>
+<th class="num">Dinic / ms</th>
+<th class="num">Ford-Fulkerson / ms</th>
+</tr></thead>
+<tbody>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams1-txt">teams1.txt</a></td>
+<td class="num">1</td>
+<td class="num">0</td>
+<td class="num">0.072</td>
+<td class="num">0.015</td>
+<td class="num">0.010</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams4-txt">teams4.txt</a></td>
+<td class="num">4</td>
+<td class="num">2</td>
+<td class="num">0.107</td>
+<td class="num">0.071</td>
+<td class="num">0.061</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams4a-txt">teams4a.txt</a></td>
+<td class="num">4</td>
+<td class="num">2</td>
+<td class="num">0.071</td>
+<td class="num">0.052</td>
+<td class="num">0.043</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams4b-txt">teams4b.txt</a></td>
+<td class="num">4</td>
+<td class="num">3</td>
+<td class="num">0.032</td>
+<td class="num">0.020</td>
+<td class="num">0.016</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams5-txt">teams5.txt</a></td>
+<td class="num">5</td>
+<td class="num">1</td>
+<td class="num">0.285</td>
+<td class="num">0.166</td>
+<td class="num">0.155</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams5a-txt">teams5a.txt</a></td>
+<td class="num">5</td>
+<td class="num">1</td>
+<td class="num">0.202</td>
+<td class="num">0.146</td>
+<td class="num">0.158</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams5b-txt">teams5b.txt</a></td>
+<td class="num">5</td>
+<td class="num">1</td>
+<td class="num">0.137</td>
+<td class="num">0.107</td>
+<td class="num">0.143</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams5c-txt">teams5c.txt</a></td>
+<td class="num">5</td>
+<td class="num">2</td>
+<td class="num">0.134</td>
+<td class="num">0.190</td>
+<td class="num">0.103</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams7-txt">teams7.txt</a></td>
+<td class="num">7</td>
+<td class="num">2</td>
+<td class="num">0.481</td>
+<td class="num">0.313</td>
+<td class="num">0.445</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams8-txt">teams8.txt</a></td>
+<td class="num">8</td>
+<td class="num">2</td>
+<td class="num">0.460</td>
+<td class="num">0.426</td>
+<td class="num">0.408</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams10-txt">teams10.txt</a></td>
+<td class="num">10</td>
+<td class="num">1</td>
+<td class="num">2.154</td>
+<td class="num">1.317</td>
+<td class="num">1.907</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams12-allgames-txt">teams12-allgames.txt</a></td>
+<td class="num">12</td>
+<td class="num">10</td>
+<td class="num">0.207</td>
+<td class="num">0.176</td>
+<td class="num">0.374</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams12-txt">teams12.txt</a></td>
+<td class="num">12</td>
+<td class="num">4</td>
+<td class="num">2.757</td>
+<td class="num">1.972</td>
+<td class="num">2.134</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams24-txt">teams24.txt</a></td>
+<td class="num">24</td>
+<td class="num">10</td>
+<td class="num">53.482</td>
+<td class="num">11.531</td>
+<td class="num">33.311</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams29-txt">teams29.txt</a></td>
+<td class="num">29</td>
+<td class="num">17</td>
+<td class="num">248.548</td>
+<td class="num">31.996</td>
+<td class="num">141.442</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams30-txt">teams30.txt</a></td>
+<td class="num">30</td>
+<td class="num">5</td>
+<td class="num">273.543</td>
+<td class="num">52.516</td>
+<td class="num">233.370</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams32-txt">teams32.txt</a></td>
+<td class="num">32</td>
+<td class="num">9</td>
+<td class="num">340.635</td>
+<td class="num">37.903</td>
+<td class="num">160.159</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams36-txt">teams36.txt</a></td>
+<td class="num">36</td>
+<td class="num">2</td>
+<td class="num">781.977</td>
+<td class="num">89.813</td>
+<td class="num">456.732</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams42-txt">teams42.txt</a></td>
+<td class="num">42</td>
+<td class="num">8</td>
+<td class="num">514.054</td>
+<td class="num">80.783</td>
+<td class="num">361.463</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams48-txt">teams48.txt</a></td>
+<td class="num">48</td>
+<td class="num">6</td>
+<td class="num">855.759</td>
+<td class="num">139.632</td>
+<td class="num">649.882</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams50-txt">teams50.txt</a></td>
+<td class="num">50</td>
+<td class="num">0</td>
+<td class="num">17745.036</td>
+<td class="num">259.035</td>
+<td class="num">7049.357</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams54-txt">teams54.txt</a></td>
+<td class="num">54</td>
+<td class="num">8</td>
+<td class="num">1657.451</td>
+<td class="num">213.191</td>
+<td class="num">1121.670</td>
+</tr>
+<tr>
+<td><a class="dataset-link" href="#dataset-teams60-txt">teams60.txt</a></td>
+<td class="num">60</td>
+<td class="num">18</td>
+<td class="num">1763.259</td>
+<td class="num">229.185</td>
+<td class="num">1361.963</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section>
+<h2>Algorithm Runtime Comparison</h2>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams1-txt">teams1.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.072 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:20.95%"></div></div>
+<span class="num">0.015 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:13.55%"></div></div>
+<span class="num">0.010 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams4-txt">teams4.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.107 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:66.48%"></div></div>
+<span class="num">0.071 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:57.40%"></div></div>
+<span class="num">0.061 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams4a-txt">teams4a.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.071 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:72.37%"></div></div>
+<span class="num">0.052 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:60.31%"></div></div>
+<span class="num">0.043 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams4b-txt">teams4b.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.032 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:60.68%"></div></div>
+<span class="num">0.020 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:48.61%"></div></div>
+<span class="num">0.016 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams5-txt">teams5.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.285 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:58.31%"></div></div>
+<span class="num">0.166 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:54.55%"></div></div>
+<span class="num">0.155 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams5a-txt">teams5a.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.202 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:72.16%"></div></div>
+<span class="num">0.146 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:77.94%"></div></div>
+<span class="num">0.158 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams5b-txt">teams5b.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:96.00%"></div></div>
+<span class="num">0.137 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:75.02%"></div></div>
+<span class="num">0.107 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:100.00%"></div></div>
+<span class="num">0.143 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams5c-txt">teams5c.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:70.67%"></div></div>
+<span class="num">0.134 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:100.00%"></div></div>
+<span class="num">0.190 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:54.45%"></div></div>
+<span class="num">0.103 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams7-txt">teams7.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.481 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:65.19%"></div></div>
+<span class="num">0.313 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:92.57%"></div></div>
+<span class="num">0.445 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams8-txt">teams8.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">0.460 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:92.70%"></div></div>
+<span class="num">0.426 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:88.78%"></div></div>
+<span class="num">0.408 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams10-txt">teams10.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">2.154 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:61.12%"></div></div>
+<span class="num">1.317 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:88.52%"></div></div>
+<span class="num">1.907 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams12-allgames-txt">teams12-allgames.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:55.24%"></div></div>
+<span class="num">0.207 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:47.14%"></div></div>
+<span class="num">0.176 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:100.00%"></div></div>
+<span class="num">0.374 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams12-txt">teams12.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">2.757 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:71.52%"></div></div>
+<span class="num">1.972 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:77.38%"></div></div>
+<span class="num">2.134 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams24-txt">teams24.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">53.482 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:21.56%"></div></div>
+<span class="num">11.531 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:62.28%"></div></div>
+<span class="num">33.311 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams29-txt">teams29.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">248.548 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:12.87%"></div></div>
+<span class="num">31.996 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:56.91%"></div></div>
+<span class="num">141.442 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams30-txt">teams30.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">273.543 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:19.20%"></div></div>
+<span class="num">52.516 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:85.31%"></div></div>
+<span class="num">233.370 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams32-txt">teams32.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">340.635 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:11.13%"></div></div>
+<span class="num">37.903 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:47.02%"></div></div>
+<span class="num">160.159 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams36-txt">teams36.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">781.977 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:11.49%"></div></div>
+<span class="num">89.813 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:58.41%"></div></div>
+<span class="num">456.732 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams42-txt">teams42.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">514.054 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:15.71%"></div></div>
+<span class="num">80.783 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:70.32%"></div></div>
+<span class="num">361.463 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams48-txt">teams48.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">855.759 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:16.32%"></div></div>
+<span class="num">139.632 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:75.94%"></div></div>
+<span class="num">649.882 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams50-txt">teams50.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">17745.036 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:1.46%"></div></div>
+<span class="num">259.035 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:39.73%"></div></div>
+<span class="num">7049.357 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams54-txt">teams54.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">1657.451 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:12.86%"></div></div>
+<span class="num">213.191 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:67.67%"></div></div>
+<span class="num">1121.670 ms</span>
+</div>
+</div>
+</div>
+<div class="runtime-group">
+<div><a class="dataset-link" href="#dataset-teams60-txt">teams60.txt</a></div>
+<div class="runtime-lines">
+<div class="runtime-line">
+<span>Edmonds-Karp</span>
+<div class="runtime-track"><div class="runtime-fill ek" style="width:100.00%"></div></div>
+<span class="num">1763.259 ms</span>
+</div>
+<div class="runtime-line">
+<span>Dinic</span>
+<div class="runtime-track"><div class="runtime-fill dinic" style="width:13.00%"></div></div>
+<span class="num">229.185 ms</span>
+</div>
+<div class="runtime-line">
+<span>Ford-Fulkerson</span>
+<div class="runtime-track"><div class="runtime-fill ff" style="width:77.24%"></div></div>
+<span class="num">1361.963 ms</span>
+</div>
+</div>
+</div>
+</section>
+<section>
+<h2>Dataset Overview</h2>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams1-txt">teams1.txt</a></div>
+<div class="bar-track" style="width: max(80px, 1.7%);">
+<div class="bar-bad" title="Eliminated" style="width: 0.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 100.0%"></div>
+</div>
+<div class="num">0/1</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams4-txt">teams4.txt</a></div>
+<div class="bar-track" style="width: max(80px, 6.7%);">
+<div class="bar-bad" title="Eliminated" style="width: 50.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 50.0%"></div>
+</div>
+<div class="num">2/4</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams4a-txt">teams4a.txt</a></div>
+<div class="bar-track" style="width: max(80px, 6.7%);">
+<div class="bar-bad" title="Eliminated" style="width: 50.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 50.0%"></div>
+</div>
+<div class="num">2/4</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams4b-txt">teams4b.txt</a></div>
+<div class="bar-track" style="width: max(80px, 6.7%);">
+<div class="bar-bad" title="Eliminated" style="width: 75.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 25.0%"></div>
+</div>
+<div class="num">3/4</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams5-txt">teams5.txt</a></div>
+<div class="bar-track" style="width: max(80px, 8.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 20.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 80.0%"></div>
+</div>
+<div class="num">1/5</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams5a-txt">teams5a.txt</a></div>
+<div class="bar-track" style="width: max(80px, 8.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 20.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 80.0%"></div>
+</div>
+<div class="num">1/5</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams5b-txt">teams5b.txt</a></div>
+<div class="bar-track" style="width: max(80px, 8.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 20.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 80.0%"></div>
+</div>
+<div class="num">1/5</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams5c-txt">teams5c.txt</a></div>
+<div class="bar-track" style="width: max(80px, 8.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 40.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 60.0%"></div>
+</div>
+<div class="num">2/5</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams7-txt">teams7.txt</a></div>
+<div class="bar-track" style="width: max(80px, 11.7%);">
+<div class="bar-bad" title="Eliminated" style="width: 28.6%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 71.4%"></div>
+</div>
+<div class="num">2/7</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams8-txt">teams8.txt</a></div>
+<div class="bar-track" style="width: max(80px, 13.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 25.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 75.0%"></div>
+</div>
+<div class="num">2/8</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams10-txt">teams10.txt</a></div>
+<div class="bar-track" style="width: max(80px, 16.7%);">
+<div class="bar-bad" title="Eliminated" style="width: 10.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 90.0%"></div>
+</div>
+<div class="num">1/10</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams12-allgames-txt">teams12-allgames.txt</a></div>
+<div class="bar-track" style="width: max(80px, 20.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 83.3%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 16.7%"></div>
+</div>
+<div class="num">10/12</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams12-txt">teams12.txt</a></div>
+<div class="bar-track" style="width: max(80px, 20.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 33.3%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 66.7%"></div>
+</div>
+<div class="num">4/12</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams24-txt">teams24.txt</a></div>
+<div class="bar-track" style="width: max(80px, 40.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 41.7%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 58.3%"></div>
+</div>
+<div class="num">10/24</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams29-txt">teams29.txt</a></div>
+<div class="bar-track" style="width: max(80px, 48.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 58.6%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 41.4%"></div>
+</div>
+<div class="num">17/29</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams30-txt">teams30.txt</a></div>
+<div class="bar-track" style="width: max(80px, 50.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 16.7%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 83.3%"></div>
+</div>
+<div class="num">5/30</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams32-txt">teams32.txt</a></div>
+<div class="bar-track" style="width: max(80px, 53.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 28.1%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 71.9%"></div>
+</div>
+<div class="num">9/32</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams36-txt">teams36.txt</a></div>
+<div class="bar-track" style="width: max(80px, 60.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 5.6%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 94.4%"></div>
+</div>
+<div class="num">2/36</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams42-txt">teams42.txt</a></div>
+<div class="bar-track" style="width: max(80px, 70.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 19.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 81.0%"></div>
+</div>
+<div class="num">8/42</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams48-txt">teams48.txt</a></div>
+<div class="bar-track" style="width: max(80px, 80.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 12.5%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 87.5%"></div>
+</div>
+<div class="num">6/48</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams50-txt">teams50.txt</a></div>
+<div class="bar-track" style="width: max(80px, 83.3%);">
+<div class="bar-bad" title="Eliminated" style="width: 0.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 100.0%"></div>
+</div>
+<div class="num">0/50</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams54-txt">teams54.txt</a></div>
+<div class="bar-track" style="width: max(80px, 90.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 14.8%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 85.2%"></div>
+</div>
+<div class="num">8/54</div>
+</div>
+<div class="bar-row">
+<div><a class="dataset-link" href="#dataset-teams60-txt">teams60.txt</a></div>
+<div class="bar-track" style="width: max(80px, 100.0%);">
+<div class="bar-bad" title="Eliminated" style="width: 30.0%"></div>
+<div class="bar-ok" title="Not eliminated" style="width: 70.0%"></div>
+</div>
+<div class="num">18/60</div>
+</div>
+</section>
+<section class="dataset-section" id="dataset-teams1-txt">
+<div class="dataset-head">
+<h2>teams1.txt</h2>
+<div><span class="path">official_data\teams1.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">1 teams; 0 eliminated: None; runtimes: Edmonds-Karp 0.072 ms, Dinic 0.015 ms, Ford-Fulkerson 0.010 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Turing</td>
+<td class="num">100</td>
+<td class="num">55</td>
+<td class="num">0</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams4-txt">
+<div class="dataset-head">
+<h2>teams4.txt</h2>
+<div><span class="path">official_data\teams4.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">4 teams; 2 eliminated: Philadelphia, Montreal; runtimes: Edmonds-Karp 0.107 ms, Dinic 0.071 ms, Ford-Fulkerson 0.061 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Atlanta</td>
+<td class="num">83</td>
+<td class="num">71</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Philadelphia</td>
+<td class="num">80</td>
+<td class="num">79</td>
+<td class="num">3</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta New_York }</td>
+</tr>
+<tr>
+<td>New_York</td>
+<td class="num">78</td>
+<td class="num">78</td>
+<td class="num">6</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Montreal</td>
+<td class="num">77</td>
+<td class="num">82</td>
+<td class="num">3</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams4a-txt">
+<div class="dataset-head">
+<h2>teams4a.txt</h2>
+<div><span class="path">official_data\teams4a.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">4 teams; 2 eliminated: Ghaddafi, Bin_Ladin; runtimes: Edmonds-Karp 0.071 ms, Dinic 0.052 ms, Ford-Fulkerson 0.043 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>CIA</td>
+<td class="num">3</td>
+<td class="num">3</td>
+<td class="num">3</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Ghaddafi</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">2</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ CIA Obama }</td>
+</tr>
+<tr>
+<td>Bin_Ladin</td>
+<td class="num">3</td>
+<td class="num">6</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Obama }</td>
+</tr>
+<tr>
+<td>Obama</td>
+<td class="num">4</td>
+<td class="num">2</td>
+<td class="num">3</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams4b-txt">
+<div class="dataset-head">
+<h2>teams4b.txt</h2>
+<div><span class="path">official_data\teams4b.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">4 teams; 3 eliminated: Hufflepuff, Ravenclaw, Slytherin; runtimes: Edmonds-Karp 0.032 ms, Dinic 0.020 ms, Ford-Fulkerson 0.016 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Gryffindor</td>
+<td class="num">11</td>
+<td class="num">6</td>
+<td class="num">1</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Hufflepuff</td>
+<td class="num">7</td>
+<td class="num">9</td>
+<td class="num">2</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Gryffindor }</td>
+</tr>
+<tr>
+<td>Ravenclaw</td>
+<td class="num">8</td>
+<td class="num">9</td>
+<td class="num">1</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Gryffindor }</td>
+</tr>
+<tr>
+<td>Slytherin</td>
+<td class="num">7</td>
+<td class="num">9</td>
+<td class="num">2</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Gryffindor }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams5-txt">
+<div class="dataset-head">
+<h2>teams5.txt</h2>
+<div><span class="path">official_data\teams5.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">5 teams; 1 eliminated: Detroit; runtimes: Edmonds-Karp 0.285 ms, Dinic 0.166 ms, Ford-Fulkerson 0.155 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>New_York</td>
+<td class="num">75</td>
+<td class="num">59</td>
+<td class="num">28</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Baltimore</td>
+<td class="num">71</td>
+<td class="num">63</td>
+<td class="num">28</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Boston</td>
+<td class="num">69</td>
+<td class="num">66</td>
+<td class="num">27</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Toronto</td>
+<td class="num">63</td>
+<td class="num">72</td>
+<td class="num">27</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Detroit</td>
+<td class="num">49</td>
+<td class="num">86</td>
+<td class="num">27</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ New_York Baltimore Boston Toronto }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams5a-txt">
+<div class="dataset-head">
+<h2>teams5a.txt</h2>
+<div><span class="path">official_data\teams5a.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">5 teams; 1 eliminated: Detroit; runtimes: Edmonds-Karp 0.202 ms, Dinic 0.146 ms, Ford-Fulkerson 0.158 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>New_York</td>
+<td class="num">75</td>
+<td class="num">59</td>
+<td class="num">28</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Baltimore</td>
+<td class="num">71</td>
+<td class="num">63</td>
+<td class="num">28</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Boston</td>
+<td class="num">69</td>
+<td class="num">66</td>
+<td class="num">27</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Toronto</td>
+<td class="num">63</td>
+<td class="num">72</td>
+<td class="num">27</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Detroit</td>
+<td class="num">49</td>
+<td class="num">86</td>
+<td class="num">28</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ New_York Baltimore Boston Toronto }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams5b-txt">
+<div class="dataset-head">
+<h2>teams5b.txt</h2>
+<div><span class="path">official_data\teams5b.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">5 teams; 1 eliminated: Detroit; runtimes: Edmonds-Karp 0.137 ms, Dinic 0.107 ms, Ford-Fulkerson 0.143 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>New_York</td>
+<td class="num">75</td>
+<td class="num">59</td>
+<td class="num">21</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Baltimore</td>
+<td class="num">71</td>
+<td class="num">63</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Boston</td>
+<td class="num">69</td>
+<td class="num">66</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Toronto</td>
+<td class="num">63</td>
+<td class="num">72</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Detroit</td>
+<td class="num">49</td>
+<td class="num">86</td>
+<td class="num">7</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ New_York Baltimore Boston Toronto }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams5c-txt">
+<div class="dataset-head">
+<h2>teams5c.txt</h2>
+<div><span class="path">official_data\teams5c.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">5 teams; 2 eliminated: Philadelphia, Washington; runtimes: Edmonds-Karp 0.134 ms, Dinic 0.190 ms, Ford-Fulkerson 0.103 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>New_York</td>
+<td class="num">83</td>
+<td class="num">62</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Philadelphia</td>
+<td class="num">77</td>
+<td class="num">69</td>
+<td class="num">8</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Florida }</td>
+</tr>
+<tr>
+<td>Atlanta</td>
+<td class="num">76</td>
+<td class="num">70</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Florida</td>
+<td class="num">78</td>
+<td class="num">68</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Washington</td>
+<td class="num">0</td>
+<td class="num">1000</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ New_York Philadelphia Atlanta Florida }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams7-txt">
+<div class="dataset-head">
+<h2>teams7.txt</h2>
+<div><span class="path">official_data\teams7.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">7 teams; 2 eliminated: Ireland, China; runtimes: Edmonds-Karp 0.481 ms, Dinic 0.313 ms, Ford-Fulkerson 0.445 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>U.S.A.</td>
+<td class="num">14</td>
+<td class="num">5</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>England</td>
+<td class="num">12</td>
+<td class="num">3</td>
+<td class="num">7</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>France</td>
+<td class="num">16</td>
+<td class="num">2</td>
+<td class="num">7</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Germany</td>
+<td class="num">13</td>
+<td class="num">3</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Ireland</td>
+<td class="num">11</td>
+<td class="num">3</td>
+<td class="num">5</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ U.S.A. France Germany }</td>
+</tr>
+<tr>
+<td>Belgium</td>
+<td class="num">12</td>
+<td class="num">4</td>
+<td class="num">7</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>China</td>
+<td class="num">13</td>
+<td class="num">2</td>
+<td class="num">2</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ France }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams8-txt">
+<div class="dataset-head">
+<h2>teams8.txt</h2>
+<div><span class="path">official_data\teams8.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">8 teams; 2 eliminated: Harvard, Yale; runtimes: Edmonds-Karp 0.460 ms, Dinic 0.426 ms, Ford-Fulkerson 0.408 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Brown</td>
+<td class="num">44</td>
+<td class="num">51</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Columbia</td>
+<td class="num">44</td>
+<td class="num">51</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Cornell</td>
+<td class="num">44</td>
+<td class="num">51</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Dartmouth</td>
+<td class="num">44</td>
+<td class="num">51</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Penn</td>
+<td class="num">44</td>
+<td class="num">51</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Harvard</td>
+<td class="num">43</td>
+<td class="num">60</td>
+<td class="num">1</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Brown Columbia Cornell Dartmouth Penn Princeton }</td>
+</tr>
+<tr>
+<td>Yale</td>
+<td class="num">43</td>
+<td class="num">60</td>
+<td class="num">1</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Brown Columbia Cornell Dartmouth Penn Princeton }</td>
+</tr>
+<tr>
+<td>Princeton</td>
+<td class="num">0</td>
+<td class="num">59</td>
+<td class="num">45</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams10-txt">
+<div class="dataset-head">
+<h2>teams10.txt</h2>
+<div><span class="path">official_data\teams10.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">10 teams; 1 eliminated: Houston; runtimes: Edmonds-Karp 2.154 ms, Dinic 1.317 ms, Ford-Fulkerson 1.907 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Atlanta</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Boston</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Chicago</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Cleveland</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Dallas</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Denver</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Detroit</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Golden_State</td>
+<td class="num">0</td>
+<td class="num">0</td>
+<td class="num">63</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Houston</td>
+<td class="num">31</td>
+<td class="num">32</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Indiana }</td>
+</tr>
+<tr>
+<td>Indiana</td>
+<td class="num">32</td>
+<td class="num">31</td>
+<td class="num">0</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams12-allgames-txt">
+<div class="dataset-head">
+<h2>teams12-allgames.txt</h2>
+<div><span class="path">official_data\teams12-allgames.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">12 teams; 10 eliminated: Team0, Team1, Team2, Team3, Team5, Team6, Team7, Team8, Team9, Team10; runtimes: Edmonds-Karp 0.207 ms, Dinic 0.176 ms, Ford-Fulkerson 0.374 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">47</td>
+<td class="num">52</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team1 Team2 Team4 Team7 Team9 Team10 Team11 }</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">49</td>
+<td class="num">50</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team2 Team4 Team7 Team10 Team11 }</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">51</td>
+<td class="num">48</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team4 Team7 Team11 }</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">46</td>
+<td class="num">53</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team1 Team2 Team4 Team7 Team9 Team10 Team11 }</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">55</td>
+<td class="num">44</td>
+<td class="num">0</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">46</td>
+<td class="num">53</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team1 Team2 Team4 Team7 Team9 Team10 Team11 }</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">46</td>
+<td class="num">53</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team1 Team2 Team4 Team7 Team9 Team10 Team11 }</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">54</td>
+<td class="num">45</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team4 Team11 }</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">45</td>
+<td class="num">54</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team1 Team2 Team3 Team4 Team5 Team6 Team7 Team9 Team10 Team11 }</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">49</td>
+<td class="num">50</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team2 Team4 Team7 Team10 Team11 }</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">51</td>
+<td class="num">48</td>
+<td class="num">0</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team4 Team7 Team11 }</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">55</td>
+<td class="num">44</td>
+<td class="num">0</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams12-txt">
+<div class="dataset-head">
+<h2>teams12.txt</h2>
+<div><span class="path">official_data\teams12.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">12 teams; 4 eliminated: Japan, Serbia, Egypt, China; runtimes: Edmonds-Karp 2.757 ms, Dinic 1.972 ms, Ford-Fulkerson 2.134 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Poland</td>
+<td class="num">6</td>
+<td class="num">1</td>
+<td class="num">4</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Russia</td>
+<td class="num">5</td>
+<td class="num">1</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Brazil</td>
+<td class="num">5</td>
+<td class="num">1</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Iran</td>
+<td class="num">5</td>
+<td class="num">2</td>
+<td class="num">4</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Italy</td>
+<td class="num">4</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Cuba</td>
+<td class="num">4</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Argentina</td>
+<td class="num">3</td>
+<td class="num">3</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>USA</td>
+<td class="num">3</td>
+<td class="num">4</td>
+<td class="num">4</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Japan</td>
+<td class="num">2</td>
+<td class="num">5</td>
+<td class="num">4</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Poland Russia Brazil Iran }</td>
+</tr>
+<tr>
+<td>Serbia</td>
+<td class="num">1</td>
+<td class="num">5</td>
+<td class="num">5</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Poland Russia Brazil Iran }</td>
+</tr>
+<tr>
+<td>Egypt</td>
+<td class="num">1</td>
+<td class="num">6</td>
+<td class="num">4</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Poland }</td>
+</tr>
+<tr>
+<td>China</td>
+<td class="num">0</td>
+<td class="num">7</td>
+<td class="num">4</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Poland Russia Brazil Iran }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams24-txt">
+<div class="dataset-head">
+<h2>teams24.txt</h2>
+<div><span class="path">official_data\teams24.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">24 teams; 10 eliminated: Team4, Team5, Team7, Team9, Team11, Team12, Team13, Team16, Team19, Team23; runtimes: Edmonds-Karp 53.482 ms, Dinic 11.531 ms, Ford-Fulkerson 33.311 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">81</td>
+<td class="num">66</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">75</td>
+<td class="num">75</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">79</td>
+<td class="num">68</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">74</td>
+<td class="num">71</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">66</td>
+<td class="num">82</td>
+<td class="num">14</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team14 Team15 Team17 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">71</td>
+<td class="num">80</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team14 Team22 }</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">69</td>
+<td class="num">71</td>
+<td class="num">22</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">68</td>
+<td class="num">81</td>
+<td class="num">13</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team14 Team15 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">72</td>
+<td class="num">72</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">65</td>
+<td class="num">81</td>
+<td class="num">16</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team14 Team15 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">80</td>
+<td class="num">69</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">74</td>
+<td class="num">80</td>
+<td class="num">8</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team14 Team22 }</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">70</td>
+<td class="num">81</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team14 Team15 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">69</td>
+<td class="num">78</td>
+<td class="num">15</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team14 Team15 Team17 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">83</td>
+<td class="num">66</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">82</td>
+<td class="num">59</td>
+<td class="num">21</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">55</td>
+<td class="num">87</td>
+<td class="num">20</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team2 Team10 Team14 Team15 Team17 Team20 Team21 Team22 }</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">81</td>
+<td class="num">64</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">71</td>
+<td class="num">71</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">68</td>
+<td class="num">84</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team2 Team10 Team14 Team15 Team17 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">82</td>
+<td class="num">60</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">76</td>
+<td class="num">69</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">84</td>
+<td class="num">63</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">62</td>
+<td class="num">79</td>
+<td class="num">21</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team22 }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams29-txt">
+<div class="dataset-head">
+<h2>teams29.txt</h2>
+<div><span class="path">official_data\teams29.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">29 teams; 17 eliminated: Detroit, Golden_State, Houston, Indiana, LA_Clippers, LA_Lakers, Memphis, New_Jersey, New_Orleans, New_York, Orlando, Phoenix, Portand, San_Antonio, Toronto, Utah, Washington; runtimes: Edmonds-Karp 248.548 ms, Dinic 31.996 ms, Ford-Fulkerson 141.442 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Atlanta</td>
+<td class="num">123</td>
+<td class="num">76</td>
+<td class="num">53</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Boston</td>
+<td class="num">112</td>
+<td class="num">86</td>
+<td class="num">54</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Chicago</td>
+<td class="num">125</td>
+<td class="num">70</td>
+<td class="num">57</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Cleveland</td>
+<td class="num">124</td>
+<td class="num">79</td>
+<td class="num">49</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Dallas</td>
+<td class="num">116</td>
+<td class="num">78</td>
+<td class="num">58</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Denver</td>
+<td class="num">121</td>
+<td class="num">83</td>
+<td class="num">48</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Detroit</td>
+<td class="num">103</td>
+<td class="num">124</td>
+<td class="num">25</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver Philadelphia }</td>
+</tr>
+<tr>
+<td>Golden_State</td>
+<td class="num">98</td>
+<td class="num">121</td>
+<td class="num">33</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+<tr>
+<td>Houston</td>
+<td class="num">114</td>
+<td class="num">123</td>
+<td class="num">15</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver Philadelphia }</td>
+</tr>
+<tr>
+<td>Indiana</td>
+<td class="num">93</td>
+<td class="num">136</td>
+<td class="num">23</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Chicago Cleveland Denver New_Jersey New_Orleans Philadelphia Sacramento }</td>
+</tr>
+<tr>
+<td>LA_Clippers</td>
+<td class="num">92</td>
+<td class="num">134</td>
+<td class="num">26</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Chicago Cleveland Denver New_Orleans Philadelphia Sacramento }</td>
+</tr>
+<tr>
+<td>LA_Lakers</td>
+<td class="num">106</td>
+<td class="num">116</td>
+<td class="num">30</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+<tr>
+<td>Memphis</td>
+<td class="num">95</td>
+<td class="num">122</td>
+<td class="num">35</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+<tr>
+<td>Miami</td>
+<td class="num">115</td>
+<td class="num">112</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Milwaukee</td>
+<td class="num">114</td>
+<td class="num">113</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Minnesota</td>
+<td class="num">113</td>
+<td class="num">108</td>
+<td class="num">31</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>New_Jersey</td>
+<td class="num">117</td>
+<td class="num">115</td>
+<td class="num">20</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+<tr>
+<td>New_Orleans</td>
+<td class="num">119</td>
+<td class="num">118</td>
+<td class="num">15</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+<tr>
+<td>New_York</td>
+<td class="num">113</td>
+<td class="num">116</td>
+<td class="num">23</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+<tr>
+<td>Orlando</td>
+<td class="num">100</td>
+<td class="num">133</td>
+<td class="num">19</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Chicago Cleveland Denver Philadelphia Sacramento }</td>
+</tr>
+<tr>
+<td>Philadelphia</td>
+<td class="num">122</td>
+<td class="num">104</td>
+<td class="num">26</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Phoenix</td>
+<td class="num">103</td>
+<td class="num">123</td>
+<td class="num">26</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver Philadelphia }</td>
+</tr>
+<tr>
+<td>Portand</td>
+<td class="num">104</td>
+<td class="num">127</td>
+<td class="num">21</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver Philadelphia Sacramento }</td>
+</tr>
+<tr>
+<td>Sacramento</td>
+<td class="num">124</td>
+<td class="num">114</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>San_Antonio</td>
+<td class="num">102</td>
+<td class="num">124</td>
+<td class="num">26</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver Philadelphia }</td>
+</tr>
+<tr>
+<td>Seattle</td>
+<td class="num">115</td>
+<td class="num">107</td>
+<td class="num">30</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Toronto</td>
+<td class="num">113</td>
+<td class="num">123</td>
+<td class="num">16</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver Philadelphia }</td>
+</tr>
+<tr>
+<td>Utah</td>
+<td class="num">107</td>
+<td class="num">116</td>
+<td class="num">29</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+<tr>
+<td>Washington</td>
+<td class="num">113</td>
+<td class="num">115</td>
+<td class="num">24</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Atlanta Boston Chicago Cleveland Dallas Denver }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams30-txt">
+<div class="dataset-head">
+<h2>teams30.txt</h2>
+<div><span class="path">official_data\teams30.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">30 teams; 5 eliminated: Team0, Team7, Team12, Team18, Team27; runtimes: Edmonds-Karp 273.543 ms, Dinic 52.516 ms, Ford-Fulkerson 233.370 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">70</td>
+<td class="num">80</td>
+<td class="num">12</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team16 }</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">73</td>
+<td class="num">78</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">68</td>
+<td class="num">77</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">73</td>
+<td class="num">77</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">69</td>
+<td class="num">78</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">72</td>
+<td class="num">78</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">67</td>
+<td class="num">78</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">62</td>
+<td class="num">82</td>
+<td class="num">18</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team16 Team19 Team21 }</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">80</td>
+<td class="num">70</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">78</td>
+<td class="num">72</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">82</td>
+<td class="num">67</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">69</td>
+<td class="num">78</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">60</td>
+<td class="num">82</td>
+<td class="num">20</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team16 Team19 Team21 }</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">80</td>
+<td class="num">68</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">73</td>
+<td class="num">72</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">75</td>
+<td class="num">71</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">83</td>
+<td class="num">64</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">75</td>
+<td class="num">73</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">68</td>
+<td class="num">79</td>
+<td class="num">15</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team16 Team19 Team21 }</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">81</td>
+<td class="num">65</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">76</td>
+<td class="num">71</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">81</td>
+<td class="num">63</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">70</td>
+<td class="num">74</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">75</td>
+<td class="num">73</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team24</td>
+<td class="num">74</td>
+<td class="num">71</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team25</td>
+<td class="num">77</td>
+<td class="num">70</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team26</td>
+<td class="num">70</td>
+<td class="num">76</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team27</td>
+<td class="num">68</td>
+<td class="num">79</td>
+<td class="num">15</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team16 Team19 Team21 }</td>
+</tr>
+<tr>
+<td>Team28</td>
+<td class="num">78</td>
+<td class="num">68</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team29</td>
+<td class="num">75</td>
+<td class="num">68</td>
+<td class="num">19</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams32-txt">
+<div class="dataset-head">
+<h2>teams32.txt</h2>
+<div><span class="path">official_data\teams32.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">32 teams; 9 eliminated: Team2, Team3, Team12, Team13, Team14, Team17, Team25, Team28, Team29; runtimes: Edmonds-Karp 340.635 ms, Dinic 37.903 ms, Ford-Fulkerson 160.159 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">80</td>
+<td class="num">66</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">78</td>
+<td class="num">67</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">62</td>
+<td class="num">87</td>
+<td class="num">13</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team1 Team6 Team8 Team9 Team10 Team11 Team16 Team23 Team24 Team26 Team31 }</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">68</td>
+<td class="num">83</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team6 Team8 Team9 Team10 Team11 Team16 Team26 }</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">74</td>
+<td class="num">78</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">72</td>
+<td class="num">67</td>
+<td class="num">23</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">83</td>
+<td class="num">65</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">70</td>
+<td class="num">74</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">83</td>
+<td class="num">66</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">80</td>
+<td class="num">70</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">80</td>
+<td class="num">70</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">81</td>
+<td class="num">66</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">67</td>
+<td class="num">82</td>
+<td class="num">13</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team6 Team8 Team11 }</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">67</td>
+<td class="num">82</td>
+<td class="num">13</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team6 Team8 Team11 }</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">68</td>
+<td class="num">82</td>
+<td class="num">12</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team6 Team8 Team11 }</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">75</td>
+<td class="num">73</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">80</td>
+<td class="num">66</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">63</td>
+<td class="num">81</td>
+<td class="num">18</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team6 Team8 }</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">75</td>
+<td class="num">73</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">74</td>
+<td class="num">74</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">75</td>
+<td class="num">76</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">69</td>
+<td class="num">77</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">71</td>
+<td class="num">73</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">76</td>
+<td class="num">67</td>
+<td class="num">19</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team24</td>
+<td class="num">78</td>
+<td class="num">70</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team25</td>
+<td class="num">67</td>
+<td class="num">79</td>
+<td class="num">16</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team6 Team8 Team11 Team26 }</td>
+</tr>
+<tr>
+<td>Team26</td>
+<td class="num">80</td>
+<td class="num">70</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team27</td>
+<td class="num">74</td>
+<td class="num">75</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team28</td>
+<td class="num">68</td>
+<td class="num">83</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team6 Team8 Team9 Team10 Team11 Team16 Team26 }</td>
+</tr>
+<tr>
+<td>Team29</td>
+<td class="num">72</td>
+<td class="num">79</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team6 Team8 Team11 Team26 }</td>
+</tr>
+<tr>
+<td>Team30</td>
+<td class="num">73</td>
+<td class="num">70</td>
+<td class="num">19</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team31</td>
+<td class="num">79</td>
+<td class="num">71</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams36-txt">
+<div class="dataset-head">
+<h2>teams36.txt</h2>
+<div><span class="path">official_data\teams36.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">36 teams; 2 eliminated: Team17, Team21; runtimes: Edmonds-Karp 781.977 ms, Dinic 89.813 ms, Ford-Fulkerson 456.732 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">96</td>
+<td class="num">81</td>
+<td class="num">23</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">83</td>
+<td class="num">90</td>
+<td class="num">27</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">89</td>
+<td class="num">91</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">85</td>
+<td class="num">88</td>
+<td class="num">27</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">91</td>
+<td class="num">94</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">100</td>
+<td class="num">80</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">86</td>
+<td class="num">87</td>
+<td class="num">27</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">89</td>
+<td class="num">87</td>
+<td class="num">24</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">85</td>
+<td class="num">94</td>
+<td class="num">21</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">91</td>
+<td class="num">83</td>
+<td class="num">26</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">87</td>
+<td class="num">90</td>
+<td class="num">23</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">87</td>
+<td class="num">88</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">95</td>
+<td class="num">80</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">87</td>
+<td class="num">96</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">90</td>
+<td class="num">86</td>
+<td class="num">24</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">85</td>
+<td class="num">95</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">84</td>
+<td class="num">91</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">71</td>
+<td class="num">101</td>
+<td class="num">28</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team5 }</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">94</td>
+<td class="num">81</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">80</td>
+<td class="num">94</td>
+<td class="num">26</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">96</td>
+<td class="num">74</td>
+<td class="num">30</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">79</td>
+<td class="num">98</td>
+<td class="num">23</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team18 Team20 Team22 Team23 }</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">99</td>
+<td class="num">77</td>
+<td class="num">24</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">98</td>
+<td class="num">82</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team24</td>
+<td class="num">97</td>
+<td class="num">86</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team25</td>
+<td class="num">92</td>
+<td class="num">88</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team26</td>
+<td class="num">78</td>
+<td class="num">90</td>
+<td class="num">32</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team27</td>
+<td class="num">84</td>
+<td class="num">91</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team28</td>
+<td class="num">74</td>
+<td class="num">97</td>
+<td class="num">29</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team29</td>
+<td class="num">93</td>
+<td class="num">90</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team30</td>
+<td class="num">86</td>
+<td class="num">89</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team31</td>
+<td class="num">95</td>
+<td class="num">74</td>
+<td class="num">31</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team32</td>
+<td class="num">84</td>
+<td class="num">91</td>
+<td class="num">25</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team33</td>
+<td class="num">90</td>
+<td class="num">84</td>
+<td class="num">26</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team34</td>
+<td class="num">84</td>
+<td class="num">93</td>
+<td class="num">23</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team35</td>
+<td class="num">87</td>
+<td class="num">90</td>
+<td class="num">23</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams42-txt">
+<div class="dataset-head">
+<h2>teams42.txt</h2>
+<div><span class="path">official_data\teams42.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">42 teams; 8 eliminated: Team6, Team14, Team15, Team20, Team23, Team25, Team36, Team37; runtimes: Edmonds-Karp 514.054 ms, Dinic 80.783 ms, Ford-Fulkerson 361.463 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">34</td>
+<td class="num">20</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">28</td>
+<td class="num">28</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">25</td>
+<td class="num">28</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">29</td>
+<td class="num">29</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">24</td>
+<td class="num">29</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">31</td>
+<td class="num">27</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">25</td>
+<td class="num">32</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team18 Team19 Team21 }</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">25</td>
+<td class="num">30</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">26</td>
+<td class="num">28</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">33</td>
+<td class="num">22</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">25</td>
+<td class="num">26</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">30</td>
+<td class="num">27</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">23</td>
+<td class="num">30</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">29</td>
+<td class="num">25</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">24</td>
+<td class="num">33</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 }</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">23</td>
+<td class="num">32</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team18 Team19 Team21 }</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">27</td>
+<td class="num">25</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">27</td>
+<td class="num">30</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">33</td>
+<td class="num">21</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">29</td>
+<td class="num">23</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">27</td>
+<td class="num">33</td>
+<td class="num">6</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 }</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">33</td>
+<td class="num">21</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">31</td>
+<td class="num">28</td>
+<td class="num">7</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">27</td>
+<td class="num">34</td>
+<td class="num">5</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team9 Team18 Team21 Team28 Team41 }</td>
+</tr>
+<tr>
+<td>Team24</td>
+<td class="num">24</td>
+<td class="num">25</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team25</td>
+<td class="num">29</td>
+<td class="num">32</td>
+<td class="num">5</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team18 Team19 Team21 }</td>
+</tr>
+<tr>
+<td>Team26</td>
+<td class="num">28</td>
+<td class="num">26</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team27</td>
+<td class="num">25</td>
+<td class="num">29</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team28</td>
+<td class="num">33</td>
+<td class="num">19</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team29</td>
+<td class="num">30</td>
+<td class="num">23</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team30</td>
+<td class="num">28</td>
+<td class="num">29</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team31</td>
+<td class="num">27</td>
+<td class="num">24</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team32</td>
+<td class="num">30</td>
+<td class="num">24</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team33</td>
+<td class="num">29</td>
+<td class="num">26</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team34</td>
+<td class="num">22</td>
+<td class="num">30</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team35</td>
+<td class="num">27</td>
+<td class="num">25</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team36</td>
+<td class="num">24</td>
+<td class="num">34</td>
+<td class="num">8</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team9 Team18 Team21 Team28 Team41 }</td>
+</tr>
+<tr>
+<td>Team37</td>
+<td class="num">20</td>
+<td class="num">35</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team9 Team18 Team21 Team28 Team41 }</td>
+</tr>
+<tr>
+<td>Team38</td>
+<td class="num">28</td>
+<td class="num">27</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team39</td>
+<td class="num">22</td>
+<td class="num">31</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team40</td>
+<td class="num">27</td>
+<td class="num">27</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team41</td>
+<td class="num">33</td>
+<td class="num">27</td>
+<td class="num">6</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams48-txt">
+<div class="dataset-head">
+<h2>teams48.txt</h2>
+<div><span class="path">official_data\teams48.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">48 teams; 6 eliminated: Team4, Team6, Team11, Team23, Team25, Team47; runtimes: Edmonds-Karp 855.759 ms, Dinic 139.632 ms, Ford-Fulkerson 649.882 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">29</td>
+<td class="num">22</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">24</td>
+<td class="num">24</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">29</td>
+<td class="num">23</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">26</td>
+<td class="num">29</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">19</td>
+<td class="num">35</td>
+<td class="num">12</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team7 Team16 Team19 Team26 Team28 Team38 Team39 Team40 }</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">30</td>
+<td class="num">19</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">28</td>
+<td class="num">32</td>
+<td class="num">6</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team38 Team39 Team40 }</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">32</td>
+<td class="num">24</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">29</td>
+<td class="num">28</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">30</td>
+<td class="num">22</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">30</td>
+<td class="num">28</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">19</td>
+<td class="num">37</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team5 Team7 Team9 Team10 Team16 Team19 Team22 Team26 Team28 Team34 Team37 Team38 Team39 Team40 Team46 }</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">25</td>
+<td class="num">29</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">29</td>
+<td class="num">23</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">19</td>
+<td class="num">31</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">28</td>
+<td class="num">23</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">32</td>
+<td class="num">24</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">28</td>
+<td class="num">27</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">22</td>
+<td class="num">31</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">33</td>
+<td class="num">21</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">23</td>
+<td class="num">26</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">26</td>
+<td class="num">22</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">30</td>
+<td class="num">23</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">22</td>
+<td class="num">33</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team1 Team2 Team3 Team5 Team7 Team8 Team9 Team10 Team12 Team13 Team14 Team15 Team16 Team17 Team18 Team19 Team20 Team21 Team22 Team24 Team26 Team28 Team30 Team31 Team32 Team33 Team34 Team35 Team36 Team37 Team38 Team39 Team40 Team41 Team46 }</td>
+</tr>
+<tr>
+<td>Team24</td>
+<td class="num">27</td>
+<td class="num">26</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team25</td>
+<td class="num">27</td>
+<td class="num">34</td>
+<td class="num">5</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team19 Team26 Team38 Team39 Team40 }</td>
+</tr>
+<tr>
+<td>Team26</td>
+<td class="num">33</td>
+<td class="num">28</td>
+<td class="num">5</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team27</td>
+<td class="num">26</td>
+<td class="num">29</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team28</td>
+<td class="num">32</td>
+<td class="num">28</td>
+<td class="num">6</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team29</td>
+<td class="num">29</td>
+<td class="num">29</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team30</td>
+<td class="num">19</td>
+<td class="num">31</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team31</td>
+<td class="num">28</td>
+<td class="num">30</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team32</td>
+<td class="num">28</td>
+<td class="num">26</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team33</td>
+<td class="num">27</td>
+<td class="num">27</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team34</td>
+<td class="num">30</td>
+<td class="num">23</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team35</td>
+<td class="num">28</td>
+<td class="num">26</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team36</td>
+<td class="num">22</td>
+<td class="num">31</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team37</td>
+<td class="num">31</td>
+<td class="num">28</td>
+<td class="num">7</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team38</td>
+<td class="num">33</td>
+<td class="num">27</td>
+<td class="num">6</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team39</td>
+<td class="num">33</td>
+<td class="num">23</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team40</td>
+<td class="num">33</td>
+<td class="num">20</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team41</td>
+<td class="num">23</td>
+<td class="num">29</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team42</td>
+<td class="num">24</td>
+<td class="num">29</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team43</td>
+<td class="num">24</td>
+<td class="num">25</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team44</td>
+<td class="num">24</td>
+<td class="num">29</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team45</td>
+<td class="num">26</td>
+<td class="num">31</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team46</td>
+<td class="num">31</td>
+<td class="num">25</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team47</td>
+<td class="num">23</td>
+<td class="num">33</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team0 Team1 Team2 Team3 Team5 Team7 Team8 Team9 Team10 Team12 Team13 Team14 Team15 Team16 Team17 Team18 Team19 Team20 Team21 Team22 Team24 Team26 Team28 Team30 Team31 Team32 Team33 Team34 Team35 Team36 Team37 Team38 Team39 Team40 Team41 Team46 }</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams50-txt">
+<div class="dataset-head">
+<h2>teams50.txt</h2>
+<div><span class="path">official_data\teams50.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">50 teams; 0 eliminated: None; runtimes: Edmonds-Karp 17745.036 ms, Dinic 259.035 ms, Ford-Fulkerson 7049.357 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>turkey</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>guineafowl</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>quail</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>grouse</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>ptarmigan</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>snowcock</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>partridge</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>pheasant</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>chicken</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>peacock</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>dove</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>goose</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>duck</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>swan</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>mallard</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>pintail</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>eider</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>penguin</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>loon</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>albatross</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>flamingo</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>stork</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>ibis</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>spoonbill</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>heronegret</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>booby</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>cormorant</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>vulture</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>falcon</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>condor</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>osprey</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>buzzard</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>kite</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>eagle</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>hawk</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>harrier</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>sparrow</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>rail</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>coot</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>crane</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>sandpiper</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>gull</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>tern</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>razorbill</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>parrot</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>cockatoo</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>macaw</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>cuckoo</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>roadrunner</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>owl</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td class="num">50</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams54-txt">
+<div class="dataset-head">
+<h2>teams54.txt</h2>
+<div><span class="path">official_data\teams54.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">54 teams; 8 eliminated: Team3, Team7, Team15, Team29, Team31, Team37, Team43, Team50; runtimes: Edmonds-Karp 1657.451 ms, Dinic 213.191 ms, Ford-Fulkerson 1121.670 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">29</td>
+<td class="num">24</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">27</td>
+<td class="num">29</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">33</td>
+<td class="num">27</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">27</td>
+<td class="num">33</td>
+<td class="num">8</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team33 Team34 Team36 Team41 }</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">26</td>
+<td class="num">31</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">32</td>
+<td class="num">24</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">29</td>
+<td class="num">25</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">22</td>
+<td class="num">34</td>
+<td class="num">12</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team33 Team44 }</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">27</td>
+<td class="num">28</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">26</td>
+<td class="num">26</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">31</td>
+<td class="num">26</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">24</td>
+<td class="num">28</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">22</td>
+<td class="num">28</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">23</td>
+<td class="num">29</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">23</td>
+<td class="num">31</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">24</td>
+<td class="num">35</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team30 Team33 Team34 Team36 Team41 Team44 }</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">30</td>
+<td class="num">25</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">30</td>
+<td class="num">22</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">32</td>
+<td class="num">24</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">26</td>
+<td class="num">22</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">22</td>
+<td class="num">26</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">30</td>
+<td class="num">25</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">22</td>
+<td class="num">29</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">31</td>
+<td class="num">24</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team24</td>
+<td class="num">26</td>
+<td class="num">31</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team25</td>
+<td class="num">26</td>
+<td class="num">30</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team26</td>
+<td class="num">28</td>
+<td class="num">22</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team27</td>
+<td class="num">27</td>
+<td class="num">27</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team28</td>
+<td class="num">30</td>
+<td class="num">24</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team29</td>
+<td class="num">25</td>
+<td class="num">33</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team33 Team34 Team36 Team41 }</td>
+</tr>
+<tr>
+<td>Team30</td>
+<td class="num">34</td>
+<td class="num">26</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team31</td>
+<td class="num">14</td>
+<td class="num">34</td>
+<td class="num">20</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team33 Team44 }</td>
+</tr>
+<tr>
+<td>Team32</td>
+<td class="num">25</td>
+<td class="num">28</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team33</td>
+<td class="num">35</td>
+<td class="num">20</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team34</td>
+<td class="num">34</td>
+<td class="num">20</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team35</td>
+<td class="num">24</td>
+<td class="num">30</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team36</td>
+<td class="num">34</td>
+<td class="num">22</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team37</td>
+<td class="num">22</td>
+<td class="num">33</td>
+<td class="num">13</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team33 Team34 Team36 Team41 }</td>
+</tr>
+<tr>
+<td>Team38</td>
+<td class="num">27</td>
+<td class="num">31</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team39</td>
+<td class="num">30</td>
+<td class="num">29</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team40</td>
+<td class="num">27</td>
+<td class="num">23</td>
+<td class="num">18</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team41</td>
+<td class="num">34</td>
+<td class="num">19</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team42</td>
+<td class="num">20</td>
+<td class="num">31</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team43</td>
+<td class="num">19</td>
+<td class="num">38</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team2 Team5 Team10 Team18 Team23 Team30 Team33 Team34 Team36 Team41 Team44 }</td>
+</tr>
+<tr>
+<td>Team44</td>
+<td class="num">35</td>
+<td class="num">23</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team45</td>
+<td class="num">27</td>
+<td class="num">32</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team46</td>
+<td class="num">29</td>
+<td class="num">27</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team47</td>
+<td class="num">29</td>
+<td class="num">26</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team48</td>
+<td class="num">30</td>
+<td class="num">27</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team49</td>
+<td class="num">30</td>
+<td class="num">26</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team50</td>
+<td class="num">25</td>
+<td class="num">33</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team33 Team34 Team36 Team41 }</td>
+</tr>
+<tr>
+<td>Team51</td>
+<td class="num">29</td>
+<td class="num">22</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team52</td>
+<td class="num">22</td>
+<td class="num">32</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team53</td>
+<td class="num">30</td>
+<td class="num">21</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section class="dataset-section" id="dataset-teams60-txt">
+<div class="dataset-head">
+<h2>teams60.txt</h2>
+<div><span class="path">official_data\teams60.txt</span> · <a class="back-link" href="#top">Back to overview</a></div>
+</div>
+<p class="detail-summary">60 teams; 18 eliminated: Team5, Team6, Team7, Team9, Team14, Team19, Team21, Team26, Team27, Team30, Team36, Team39, Team40, Team46, Team51, Team53, Team56, Team57; runtimes: Edmonds-Karp 1763.259 ms, Dinic 229.185 ms, Ford-Fulkerson 1361.963 ms.</p>
+<table>
+<thead><tr>
+<th>Team</th><th class="num">Wins</th><th class="num">Losses</th>
+<th class="num">Remaining</th><th>Status</th><th>Certificate R</th>
+</tr></thead>
+<tbody>
+<tr>
+<td>Team0</td>
+<td class="num">33</td>
+<td class="num">20</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team1</td>
+<td class="num">35</td>
+<td class="num">25</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team2</td>
+<td class="num">26</td>
+<td class="num">29</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team3</td>
+<td class="num">28</td>
+<td class="num">29</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team4</td>
+<td class="num">27</td>
+<td class="num">31</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team5</td>
+<td class="num">18</td>
+<td class="num">37</td>
+<td class="num">15</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team1 Team10 Team13 Team20 Team22 Team45 Team49 Team55 }</td>
+</tr>
+<tr>
+<td>Team6</td>
+<td class="num">32</td>
+<td class="num">32</td>
+<td class="num">6</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team7</td>
+<td class="num">23</td>
+<td class="num">34</td>
+<td class="num">13</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 Team49 }</td>
+</tr>
+<tr>
+<td>Team8</td>
+<td class="num">30</td>
+<td class="num">28</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team9</td>
+<td class="num">26</td>
+<td class="num">33</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team10</td>
+<td class="num">38</td>
+<td class="num">19</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team11</td>
+<td class="num">32</td>
+<td class="num">25</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team12</td>
+<td class="num">27</td>
+<td class="num">31</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team13</td>
+<td class="num">34</td>
+<td class="num">24</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team14</td>
+<td class="num">25</td>
+<td class="num">33</td>
+<td class="num">12</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team15</td>
+<td class="num">23</td>
+<td class="num">27</td>
+<td class="num">20</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team16</td>
+<td class="num">31</td>
+<td class="num">25</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team17</td>
+<td class="num">24</td>
+<td class="num">30</td>
+<td class="num">16</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team18</td>
+<td class="num">28</td>
+<td class="num">29</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team19</td>
+<td class="num">27</td>
+<td class="num">34</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 Team49 }</td>
+</tr>
+<tr>
+<td>Team20</td>
+<td class="num">37</td>
+<td class="num">25</td>
+<td class="num">8</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team21</td>
+<td class="num">28</td>
+<td class="num">32</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team22</td>
+<td class="num">37</td>
+<td class="num">23</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team23</td>
+<td class="num">26</td>
+<td class="num">31</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team24</td>
+<td class="num">28</td>
+<td class="num">30</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team25</td>
+<td class="num">30</td>
+<td class="num">23</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team26</td>
+<td class="num">26</td>
+<td class="num">33</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team27</td>
+<td class="num">24</td>
+<td class="num">34</td>
+<td class="num">12</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 Team49 }</td>
+</tr>
+<tr>
+<td>Team28</td>
+<td class="num">28</td>
+<td class="num">28</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team29</td>
+<td class="num">30</td>
+<td class="num">27</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team30</td>
+<td class="num">29</td>
+<td class="num">32</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team31</td>
+<td class="num">33</td>
+<td class="num">26</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team32</td>
+<td class="num">30</td>
+<td class="num">30</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team33</td>
+<td class="num">31</td>
+<td class="num">30</td>
+<td class="num">9</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team34</td>
+<td class="num">21</td>
+<td class="num">30</td>
+<td class="num">19</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team35</td>
+<td class="num">32</td>
+<td class="num">27</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team36</td>
+<td class="num">28</td>
+<td class="num">33</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team37</td>
+<td class="num">31</td>
+<td class="num">29</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team38</td>
+<td class="num">29</td>
+<td class="num">26</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team39</td>
+<td class="num">26</td>
+<td class="num">32</td>
+<td class="num">12</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team40</td>
+<td class="num">26</td>
+<td class="num">33</td>
+<td class="num">11</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team41</td>
+<td class="num">25</td>
+<td class="num">28</td>
+<td class="num">17</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team42</td>
+<td class="num">28</td>
+<td class="num">28</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team43</td>
+<td class="num">30</td>
+<td class="num">30</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team44</td>
+<td class="num">30</td>
+<td class="num">25</td>
+<td class="num">15</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team45</td>
+<td class="num">34</td>
+<td class="num">26</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team46</td>
+<td class="num">24</td>
+<td class="num">33</td>
+<td class="num">13</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team47</td>
+<td class="num">31</td>
+<td class="num">27</td>
+<td class="num">12</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team48</td>
+<td class="num">27</td>
+<td class="num">29</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team49</td>
+<td class="num">38</td>
+<td class="num">21</td>
+<td class="num">11</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team50</td>
+<td class="num">27</td>
+<td class="num">30</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team51</td>
+<td class="num">29</td>
+<td class="num">32</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 }</td>
+</tr>
+<tr>
+<td>Team52</td>
+<td class="num">33</td>
+<td class="num">30</td>
+<td class="num">7</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team53</td>
+<td class="num">25</td>
+<td class="num">35</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team20 Team22 Team49 Team55 }</td>
+</tr>
+<tr>
+<td>Team54</td>
+<td class="num">31</td>
+<td class="num">26</td>
+<td class="num">13</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team55</td>
+<td class="num">36</td>
+<td class="num">27</td>
+<td class="num">7</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team56</td>
+<td class="num">28</td>
+<td class="num">33</td>
+<td class="num">9</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team57</td>
+<td class="num">27</td>
+<td class="num">33</td>
+<td class="num">10</td>
+<td><span class="tag bad">Eliminated</span></td>
+<td>{ Team10 Team49 }</td>
+</tr>
+<tr>
+<td>Team58</td>
+<td class="num">29</td>
+<td class="num">27</td>
+<td class="num">14</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+<tr>
+<td>Team59</td>
+<td class="num">30</td>
+<td class="num">30</td>
+<td class="num">10</td>
+<td><span class="tag ok">Not eliminated</span></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+</section>
+</main>
+</body>
+</html>
